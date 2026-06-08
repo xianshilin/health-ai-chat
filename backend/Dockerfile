@@ -1,20 +1,13 @@
-FROM node:18-alpine AS builder
+FROM node:18-slim
 
 WORKDIR /app
 
 COPY package*.json ./
+RUN rm -f package-lock.json && npm install --production --include=optional
 
-RUN npm ci --only=production || npm install --production
-
-FROM node:18-alpine
-
-WORKDIR /app
-
-COPY --from=builder /app/node_modules ./node_modules
 COPY . .
 
-RUN mkdir -p /app/uploads
-RUN chmod -R 755 /app/uploads
+RUN mkdir -p /app/uploads && chmod -R 755 /app/uploads
 
 ENV NODE_ENV=production
 ENV PORT=5000
