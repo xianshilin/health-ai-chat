@@ -1,0 +1,75 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: health-ai-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-123456}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-health_ai}
+      MYSQL_USER: ${MYSQL_USER:-health_ai}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-health_ai_password}
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./backend/database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "3307:3306"
+    networks:
+      - health-ai-network
+    command: --default-authentication-plugin=mysql_native_password --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-123456}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: health-ai-backend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: ${MYSQL_USER:-root}
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-123456}
+      DB_NAME: ${MYSQL_DATABASE:-health_ai}
+      JWT_SECRET: ${JWT_SECRET:-health-ai-production-secret-key-change-me}
+      DOUBAN_API_KEY: ${DOUBAN_API_KEY:-ark-bbc66678-7337-46d2-bab6-0501967fc0e8-56d3a}
+      DOUBAN_API_URL: ${DOUBAN_API_URL:-https://ark.cn-beijing.volces.com/api/v3/chat/completions}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost,http://localhost:8080,http://localhost:5173}
+    volumes:
+      - backend-uploads:/app/uploads
+    ports:
+      - "5001:5000"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - health-ai-network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: health-ai-frontend
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+    networks:
+      - health-ai-network
+
+volumes:
+  mysql-data:
+  backend-uploads:
+
+networks:
+  health-ai-network:
+    driver: bridge

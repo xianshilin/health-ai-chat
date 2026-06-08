@@ -1,0 +1,14 @@
+node_modules
+npm-debug.log
+Dockerfile
+.dockerignore
+.git
+.gitignore
+.env.local
+.env.*.local
+uploads/*
+!uploads/.gitkeep
+*.log
+.DS_Store
+.idea
+.vscode
