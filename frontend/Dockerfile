@@ -2,8 +2,8 @@ FROM node:18-slim AS builder
 
 WORKDIR /app
 
-COPY package*.json ./
-RUN rm -f package-lock.json && npm install --include=optional
+COPY package.json ./
+RUN npm install --include=optional
 
 COPY . .
 RUN npm run build
